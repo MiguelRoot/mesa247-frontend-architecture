@@ -1,0 +1,42 @@
+[
+  {
+    "id": "1",
+    "tenantId": "mesa247-pe",
+    "name": "Central Restaurante",
+    "description": "Cocina peruana de vanguardia.",
+    "imageUrl": "https://picsum.photos/seed/1/600/400",
+    "rating": 4.9,
+    "priceLevel": 4,
+    "categories": [
+      "Peruana"
+    ],
+    "isOpenNow": true,
+    "country": "PE",
+    "currency": "PEN",
+    "location": {
+      "address": "Miraflores",
+      "lat": -12.13,
+      "lng": -77.02
+    }
+  },
+  {
+    "id": "2",
+    "tenantId": "mesa247-pe",
+    "name": "Maido",
+    "description": "Cocina Nikkei.",
+    "imageUrl": "https://picsum.photos/seed/2/600/400",
+    "rating": 4.8,
+    "priceLevel": 4,
+    "categories": [
+      "Nikkei"
+    ],
+    "isOpenNow": true,
+    "country": "PE",
+    "currency": "PEN",
+    "location": {
+      "address": "Miraflores",
+      "lat": -12.12,
+      "lng": -77.03
+    }
+  }
+]
