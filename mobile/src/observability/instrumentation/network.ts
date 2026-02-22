@@ -2,19 +2,19 @@ import { ErrorManager } from "../managers/ErrorManager";
 import { PerformanceManager } from "../managers/PerformanceManager";
 
 export async function instrumentedFetch(
-  input: Function,
-  init?: RequestInit
+  input: RequestInfo,
+  init?: RequestInit,
 ) {
   const start = performance.now();
 
   try {
+    const response = await fetch(input, init);
     const duration = performance.now() - start;
-    const response = await input();
 
     PerformanceManager.trackApi(
       typeof input === "string" ? input : input.toString(),
       duration,
-      200
+      response.status,
     );
 
     return response;

@@ -1,4 +1,6 @@
-import { createServer, Model, Registry, Response, Server } from "miragejs";
+import { createServer, Model, Response, Server } from "miragejs";
+import { RestaurantQueryParams } from "../api/restaurant/types";
+import restaurantsData from "./restaurants.json";
 
 // ==========================================
 // 1. INTERFACES (La base de tu contrato)
@@ -32,61 +34,12 @@ export interface PaginatedResponse<T> {
   };
 }
 
-export interface RestaurantQueryParams {
-  tenantId?: string;
-  q?: string;
-  category?: string;
-  sort?: "rating_desc" | "name_asc";
-  page?: string;
-  pageSize?: string;
-}
-
-// ==========================================
-// 2. DEFINICIÓN DEL REGISTRY (Para evitar errores de Schema)
-// ==========================================
-// Definimos el Registry para que Mirage sepa que existe "restaurant"
-type MyRegistry = Registry<
-  {
-    restaurant: typeof Model;
-  },
-  {}
->;
-
 type MySchema = any; // Usamos any aquí para evitar el error de -types, pero mantendremos el tipado en la lógica
 
 // ==========================================
 // 3. MOCK DATA
 // ==========================================
-const MOCK_RESTAURANTS: Restaurant[] = [
-  {
-    id: "1",
-    tenantId: "mesa247-pe",
-    name: "Central Restaurante",
-    description: "Cocina peruana de vanguardia.",
-    imageUrl: "https://picsum.photos/seed/1/600/400",
-    rating: 4.9,
-    priceLevel: 4,
-    categories: ["Peruana"],
-    isOpenNow: true,
-    country: "PE",
-    currency: "PEN",
-    location: { address: "Miraflores", lat: -12.13, lng: -77.02 },
-  },
-  {
-    id: "2",
-    tenantId: "mesa247-pe",
-    name: "Maido",
-    description: "Cocina Nikkei.",
-    imageUrl: "https://picsum.photos/seed/2/600/400",
-    rating: 4.8,
-    priceLevel: 4,
-    categories: ["Nikkei"],
-    isOpenNow: true,
-    country: "PE",
-    currency: "PEN",
-    location: { address: "Miraflores", lat: -12.12, lng: -77.03 },
-  },
-];
+const MOCK_RESTAURANTS: Restaurant[] = restaurantsData as Restaurant[];
 
 // ==========================================
 // 4. SERVIDOR MIRAGEJS
@@ -134,9 +87,22 @@ export function makeServer({ environment = "development" } = {}): Server {
           filtered = filtered.filter((r) => r.name.toLowerCase().includes(q));
         }
 
+        if (params.isOpenNow === "true") {
+          filtered = filtered.filter((r) => r.isOpenNow);
+        }
+
+        if (params.minRating) {
+          const minRating = Number(params.minRating) || 0;
+          filtered = filtered.filter((r) => r.rating >= minRating);
+        }
+
         // Sorting
         if (params.sort === "rating_desc") {
           filtered.sort((a, b) => b.rating - a.rating);
+        }
+
+        if (params.sort === "rating_asc") {
+          filtered.sort((a, b) => a.rating - b.rating);
         }
 
         // Paginación

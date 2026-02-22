@@ -1,4 +1,12 @@
+import { ErrorManager } from "@/src/observability/managers/ErrorManager";
+import { PerformanceManager } from "@/src/observability/managers/PerformanceManager";
 import axios, { AxiosError } from "axios";
+
+type RequestConfigWithMetadata = {
+  metadata?: {
+    startTime: number;
+  };
+};
 
 // Configuración base para el cliente HTTP con Axios
 const httpClient = axios.create({
@@ -10,6 +18,10 @@ const httpClient = axios.create({
 });
 
 httpClient.interceptors.request.use((config) => {
+  (config as typeof config & RequestConfigWithMetadata).metadata = {
+    startTime: performance.now(),
+  };
+
   // Supongamos que el tenantId viene de una variable de entorno o de la URL
   config.params = {
     ...config.params,
@@ -19,8 +31,45 @@ httpClient.interceptors.request.use((config) => {
 });
 
 httpClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const configWithMetadata = response.config as typeof response.config &
+      RequestConfigWithMetadata;
+    const duration = configWithMetadata.metadata
+      ? performance.now() - configWithMetadata.metadata.startTime
+      : 0;
+
+    PerformanceManager.trackApi(
+      response.config.url ?? "unknown-url",
+      duration,
+      response.status,
+    );
+
+    return response;
+  },
   (error: AxiosError) => {
+    const configWithMetadata = error.config as
+      | (typeof error.config & RequestConfigWithMetadata)
+      | undefined;
+    const duration = configWithMetadata?.metadata
+      ? performance.now() - configWithMetadata.metadata.startTime
+      : 0;
+
+    if (error.config) {
+      PerformanceManager.trackApi(
+        error.config.url ?? "unknown-url",
+        duration,
+        error.response?.status,
+      );
+    }
+
+    ErrorManager.capture(error as Error, {
+      type: "network_error",
+      duration,
+      method: error.config?.method?.toUpperCase(),
+      url: error.config?.url,
+      status: error.response?.status,
+    });
+
     console.error("---------- Error en petición HTTP ----------");
     if (error.config) {
       console.error(

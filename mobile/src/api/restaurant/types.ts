@@ -26,3 +26,14 @@ export interface Restaurant {
     address: string;
   };
 }
+
+export interface RestaurantQueryParams {
+  tenantId?: string;
+  q?: string;
+  isOpenNow?: string;
+  minRating?: string;
+  category?: string;
+  sort?: "rating_desc" | "rating_asc" | "name_asc";
+  page?: string;
+  pageSize?: string;
+}
