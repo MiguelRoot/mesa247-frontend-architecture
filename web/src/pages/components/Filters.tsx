@@ -4,7 +4,7 @@ import {
   type RatingFilter,
   restaurantFiltersAtom,
   type SortFilter,
-} from "@/states/restaurant-state";
+} from "@/states/restaurantAtoms";
 import { useAtom } from "jotai";
 
 export default function Filters() {

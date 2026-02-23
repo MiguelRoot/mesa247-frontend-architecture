@@ -1,7 +1,7 @@
-import { getRestaurant } from "@/src/api/restaurant/restaurant-api";
-import { Restaurant } from "@/src/api/restaurant/types";
+import { useAnalytics } from "@/src/core/analytics/useAnalytics";
+import { useRestaurants } from "@/src/features/restaurant/hooks/restaurant-hook";
+import { getRestaurantText } from "@/src/i18n/global";
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -11,28 +11,18 @@ import {
 } from "react-native";
 
 export default function RestaurantScreen() {
-  const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { restaurantsTitle, noMoreRestaurants } = getRestaurantText();
+  const analytics = useAnalytics();
+  const {
+    data: restaurants = [],
+    isLoading,
+    isError,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useRestaurants();
 
-  useEffect(() => {
-    const loadRestaurants = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-        const data = await getRestaurant({});
-        setRestaurants(data);
-      } catch {
-        setError("No se pudo cargar la lista de restaurantes");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadRestaurants();
-  }, []);
-
-  if (loading) {
+  if (isLoading) {
     return (
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
         <ActivityIndicator size="large" />
@@ -41,10 +31,10 @@ export default function RestaurantScreen() {
     );
   }
 
-  if (error) {
+  if (isError) {
     return (
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-        <Text>{error}</Text>
+        <Text>No se pudo cargar la lista de restaurantes</Text>
       </View>
     );
   }
@@ -55,12 +45,40 @@ export default function RestaurantScreen() {
       keyExtractor={(item) => item.id}
       contentContainerStyle={{ padding: 16, gap: 12 }}
       ListHeaderComponent={
-        <Text style={{ fontSize: 20, fontWeight: "700" }}>Restaurantes</Text>
+        <Text style={{ fontSize: 20, fontWeight: "700" }}>
+          {restaurantsTitle}
+        </Text>
       }
       ListEmptyComponent={<Text>No hay restaurantes disponibles.</Text>}
+      ListFooterComponent={
+        hasNextPage ? (
+          <Pressable
+            onPress={() => fetchNextPage()}
+            style={{
+              marginTop: 8,
+              padding: 12,
+              borderWidth: 1,
+              borderColor: "#ddd",
+              borderRadius: 8,
+              alignItems: "center",
+            }}
+          >
+            <Text>
+              {isFetchingNextPage ? "Cargando más..." : "Mostrar más"}
+            </Text>
+          </Pressable>
+        ) : (
+          <Text style={{ textAlign: "center", marginTop: 8 }}>
+            {noMoreRestaurants}
+          </Text>
+        )
+      }
       renderItem={({ item }) => (
         <Pressable
-          onPress={() => router.push(`/restaurant/${item.id}`)}
+          onPress={() => {
+            router.push(`/restaurant/${item.id}`);
+            analytics.track("restaurant_selected", { restaurantId: item.id });
+          }}
           style={{
             padding: 12,
             borderWidth: 1,

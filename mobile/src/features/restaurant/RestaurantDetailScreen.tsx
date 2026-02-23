@@ -1,33 +1,10 @@
-import { getRestaurantById } from "@/src/api/restaurant/restaurant-api";
-import { Restaurant } from "@/src/api/restaurant/types";
-import { useEffect, useState } from "react";
+import { useRestaurantDetail } from "@/src/features/restaurant/hooks/restaurant-hook";
 import { ActivityIndicator, Text, View } from "react-native";
 
 export default function RestaurantDetailScreen({ id }: { id: string }) {
-  const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { data: restaurant, isLoading, isError } = useRestaurantDetail(id);
 
-  useEffect(() => {
-    const loadRestaurant = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-        const data = await getRestaurantById(id);
-        setRestaurant(data);
-      } catch {
-        setError("No se pudo cargar el detalle del restaurante");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    if (id) {
-      loadRestaurant();
-    }
-  }, [id]);
-
-  if (loading) {
+  if (isLoading) {
     return (
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
         <ActivityIndicator size="large" />
@@ -36,10 +13,10 @@ export default function RestaurantDetailScreen({ id }: { id: string }) {
     );
   }
 
-  if (error) {
+  if (isError) {
     return (
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-        <Text>{error}</Text>
+        <Text>No se pudo cargar el detalle del restaurante</Text>
       </View>
     );
   }

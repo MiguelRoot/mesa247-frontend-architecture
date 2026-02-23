@@ -1,17 +1,12 @@
-import { getRestaurant } from "@/api/restaurant/restaurant-api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Filters from "@/pages/components/Filters";
-import { restaurantFiltersAtom } from "@/states/restaurant-state";
-import { useInfiniteQuery } from "@tanstack/react-query";
-import { useAtomValue } from "jotai";
+import useRestaurants from "@/pages/hooks/useRestaurants";
 import { useEffect, useState } from "react";
 
 export default function Home() {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const { minRating, sort, isOpenNow } = useAtomValue(restaurantFiltersAtom);
-
   useEffect(() => {
     const timeout = setTimeout(() => {
       setDebouncedSearch(search);
@@ -21,30 +16,14 @@ export default function Home() {
   }, [search]);
 
   const {
-    data,
+    restaurants,
     isLoading,
     isError,
     error,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-  } = useInfiniteQuery({
-    queryKey: ["restaurants", debouncedSearch, isOpenNow, sort, minRating],
-    queryFn: ({ pageParam }) =>
-      getRestaurant({
-        q: debouncedSearch,
-        isOpenNow: isOpenNow === "open" ? "true" : undefined,
-        minRating,
-        sort,
-        page: pageParam.toString(),
-        pageSize: "6",
-      }),
-    initialPageParam: 1,
-    getNextPageParam: (lastPage) =>
-      lastPage.meta.hasNextPage ? lastPage.meta.page + 1 : undefined,
-  });
-
-  const restaurants = data?.pages.flatMap((page) => page.data) ?? [];
+  } = useRestaurants({ debouncedSearch });
 
   return (
     <section className="p-6">
